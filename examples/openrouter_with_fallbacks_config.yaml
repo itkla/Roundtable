@@ -1,0 +1,84 @@
+# OpenRouter configuration with fallback providers
+
+roundtable:
+  max_rounds: 3
+  parallel_responses: false
+  enable_web_search: true  # Enable web search for participants
+  # web_search_api_key: "${TAVILY_API_KEY}"  # Optional: Use Tavily for better results
+
+participants:
+  - name: "Primary Analyst"
+    role: "analyst"
+    provider:
+      type: "openrouter"
+      model: "google/gemini-2.0-flash-exp:free"  # High context, tools support
+      api_key: "${OPENROUTER_API_KEY}"
+    # Fallback providers in order of preference
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"  # Large, capable model
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "qwen/qwen3-235b-a22b:free"  # Another large model
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "mistralai/mistral-small-3.2-24b-instruct:free"  # Reliable fallback
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.7
+
+  - name: "Primary Critic"
+    role: "critic"
+    provider:
+      type: "openrouter"
+      model: "minimax/minimax-m2:free"  # Excellent for reasoning
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "deepseek/deepseek-chat-v3-0324:free"  # Strong alternative
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "mistralai/mistral-small-3.1-24b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.8
+
+  - name: "Primary Advocate"
+    role: "advocate"
+    provider:
+      type: "openrouter"
+      model: "qwen/qwen3-coder:free"  # 480B model with 262K context
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "alibaba/tongyi-deepresearch-30b-a3b:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-8b-instruct:free"  # Fast, reliable
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.9
+
+  - name: "Moderator"
+    role: "moderator"
+    provider:
+      type: "openrouter"
+      model: "nvidia/nemotron-nano-12b-v2-vl:free"  # Multimodal capable
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "mistralai/mistral-7b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.6
+
+  - name: "Synthesizer"
+    role: "synthesizer"
+    provider:
+      type: "openrouter"
+      model: "meituan/longcat-flash-chat:free"  # 560B MoE model
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "openai/gpt-oss-20b:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "z-ai/glm-4.5-air:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.5

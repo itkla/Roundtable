@@ -1,0 +1,90 @@
+# OpenRouter API configuration
+#
+# OpenRouter-specific parameters:
+#   use_fallback: true (default) - Allow OpenRouter to automatically fallback to alternative models
+#                 false - Force exact model usage, fail if unavailable
+#   require_parameters: false (default) - Use free tier when available
+#                       true - Force paid tier with full parameter support (uses your credits, more reliable)
+#   timeout: 120 (default) - Request timeout in seconds to prevent hanging
+#   auto_fallback_to_paid: true (default) - Smart free-to-paid fallback for :free models:
+#                          • 502/429 errors → IMMEDIATELY use paid credits (zero retries on free tier)
+#                            - Automatically strips :free suffix to use paid infrastructure
+#                            - Example: "llama-3.3-70b:free" becomes "llama-3.3-70b" (same model, paid tier)
+#                          • Other errors → retry 3x on free tier, then try paid credits
+#                          • If paid fails → use fallback_providers
+#                          false - Don't fallback to paid tier, use regular fallback providers instead
+
+roundtable:
+  max_rounds: 3
+  parallel_responses: true
+
+participants:
+  - name: "Claude 3.5 Sonnet Analyst"
+    role: "analyst"
+    provider:
+      type: "openrouter"
+      model: "anthropic/claude-3.5-sonnet"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "google/gemini-2.0-flash-exp:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.7
+
+  - name: "GPT-4 Turbo Critic"
+    role: "critic"
+    provider:
+      type: "openrouter"
+      model: "openai/gpt-4-turbo"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.8
+
+  - name: "Llama 3.1 70B Advocate"
+    role: "advocate"
+    provider:
+      type: "openrouter"
+      model: "meta-llama/llama-3.1-70b-instruct"
+      api_key: "${OPENROUTER_API_KEY}"
+      # Example: Force using paid tier with credits for better reliability
+      # require_parameters: true
+      # use_fallback: false  # Prevent automatic model switching
+      # timeout: 60  # Custom timeout in seconds
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "mistralai/mistral-nemo:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.9
+
+  - name: "Gemini Pro Moderator"
+    role: "moderator"
+    provider:
+      type: "openrouter"
+      model: "google/gemini-pro-1.5"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "google/gemini-2.0-flash-exp:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.6
+
+  - name: "Mixtral 8x7B Synthesizer"
+    role: "synthesizer"
+    provider:
+      type: "openrouter"
+      model: "mistralai/mixtral-8x7b-instruct"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "mistralai/mistral-nemo:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.5

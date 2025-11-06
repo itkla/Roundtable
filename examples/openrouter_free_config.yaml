@@ -1,0 +1,92 @@
+# OpenRouter budget configuration
+#
+# To disable automatic paid fallback: set `auto_fallback_to_paid: false`
+# Other parameters:
+#   require_parameters: true  # Always use paid tier (skips free tier entirely)
+#   use_fallback: false       # Prevent automatic model switching
+#   timeout: 60               # Custom timeout in seconds (default: 120)
+
+roundtable:
+  max_rounds: 3
+  parallel_responses: false
+  # Web search settings (applies to all participants unless overridden)
+  enable_web_search: true  # Enable web search for participants
+  # web_search_api_key: "${TAVILY_API_KEY}"  # Optional: Use Tavily for better results
+  # If no API key is provided, DuckDuckGo will be used
+
+participants:
+  - name: "OpenAI GPT-OSS-20b Analyst"
+    role: "analyst"
+    provider:
+      type: "openrouter"
+      model: "openai/gpt-oss-20b:free"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "google/gemini-2.0-flash-exp:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.7
+
+  - name: "GLM-4.5 Air Critic"
+    role: "critic"
+    provider:
+      type: "openrouter"
+      model: "z-ai/glm-4.5-air:free"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "deepseek/deepseek-chat-v3-0324:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.8
+
+  - name: "Mistral 7B Advocate"
+    role: "advocate"
+    provider:
+      type: "openrouter"
+      model: "mistralai/mistral-7b-instruct:free"
+      api_key: "${OPENROUTER_API_KEY}"
+      # auto_fallback_to_paid: false  # Uncomment to disable automatic paid fallback
+    fallback_providers:
+      - type: "openrouter"
+        model: "mistralai/mistral-nemo:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "minimax/minimax-m2:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.9
+
+  - name: "Mistral Nemo Moderator"
+    role: "moderator"
+    provider:
+      type: "openrouter"
+      model: "mistralai/mistral-nemo:free"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "google/gemini-2.0-flash-exp:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.6
+
+  - name: "MiniMax 2 Synthesizer"
+    role: "synthesizer"
+    provider:
+      type: "openrouter"
+      model: "minimax/minimax-m2:free"
+      api_key: "${OPENROUTER_API_KEY}"
+    fallback_providers:
+      - type: "openrouter"
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+        api_key: "${OPENROUTER_API_KEY}"
+      - type: "openrouter"
+        model: "deepseek/deepseek-chat-v3-0324:free"
+        api_key: "${OPENROUTER_API_KEY}"
+    temperature: 0.5

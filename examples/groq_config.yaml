@@ -1,0 +1,72 @@
+# Groq API configuration - Ultra-fast inference with free tier
+
+roundtable:
+  max_rounds: 3
+  parallel_responses: true
+
+participants:
+  - name: "Llama 3.3 70B Analyst"
+    role: "analyst"
+    provider:
+      type: "groq"
+      model: "llama-3.3-70b-versatile"
+      api_key: "${GROQ_API_KEY}"
+    fallback_providers:
+      - type: "groq"
+        model: "mixtral-8x7b-32768"
+        api_key: "${GROQ_API_KEY}"
+      - type: "groq"
+        model: "llama-3.1-8b-instant"
+        api_key: "${GROQ_API_KEY}"
+    temperature: 0.7
+
+  - name: "Llama 3.1 8B Critic"
+    role: "critic"
+    provider:
+      type: "groq"
+      model: "llama-3.1-8b-instant"
+      api_key: "${GROQ_API_KEY}"
+    fallback_providers:
+      - type: "groq"
+        model: "llama-3.3-70b-versatile"
+        api_key: "${GROQ_API_KEY}"
+    temperature: 0.8
+
+  - name: "Mixtral 8x7B Advocate"
+    role: "advocate"
+    provider:
+      type: "groq"
+      model: "mixtral-8x7b-32768"
+      api_key: "${GROQ_API_KEY}"
+    fallback_providers:
+      - type: "groq"
+        model: "llama-3.3-70b-versatile"
+        api_key: "${GROQ_API_KEY}"
+      - type: "groq"
+        model: "gemma2-9b-it"
+        api_key: "${GROQ_API_KEY}"
+    temperature: 0.9
+
+  - name: "Llama 3.3 70B Moderator"
+    role: "moderator"
+    provider:
+      type: "groq"
+      model: "llama-3.3-70b-versatile"
+      api_key: "${GROQ_API_KEY}"
+    fallback_providers:
+      - type: "groq"
+        model: "mixtral-8x7b-32768"
+        api_key: "${GROQ_API_KEY}"
+    temperature: 0.6
+
+  - name: "Gemma 2 9B Synthesizer"
+    role: "synthesizer"
+    provider:
+      type: "groq"
+      model: "gemma2-9b-it"
+      api_key: "${GROQ_API_KEY}"
+    fallback_providers:
+      - type: "groq"
+        model: "llama-3.3-70b-versatile"
+        api_key: "${GROQ_API_KEY}"
+    temperature: 0.5

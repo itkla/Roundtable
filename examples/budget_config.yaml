@@ -1,0 +1,66 @@
+# Budget-friendly configuration with latest cheap models
+
+roundtable:
+  max_rounds: 3
+  parallel_responses: true
+
+participants:
+  - name: "GPT-4o-mini Analyst"
+    role: "analyst"
+    provider:
+      type: "openai"
+      model: "gpt-4o-mini"
+      api_key: "${OPENAI_API_KEY}"
+    fallback_providers:
+      - type: "openai"
+        model: "gpt-3.5-turbo"
+        api_key: "${OPENAI_API_KEY}"
+    temperature: 0.7
+
+  - name: "Claude Haiku Critic"
+    role: "critic"
+    provider:
+      type: "anthropic"
+      model: "claude-3-5-haiku-20241022"
+      api_key: "${ANTHROPIC_API_KEY}"
+    fallback_providers:
+      - type: "openai"
+        model: "gpt-4o-mini"
+        api_key: "${OPENAI_API_KEY}"
+    temperature: 0.8
+
+  - name: "GPT-4o-mini Advocate"
+    role: "advocate"
+    provider:
+      type: "openai"
+      model: "gpt-4o-mini"
+      api_key: "${OPENAI_API_KEY}"
+    fallback_providers:
+      - type: "openai"
+        model: "gpt-3.5-turbo"
+        api_key: "${OPENAI_API_KEY}"
+    temperature: 0.9
+
+  - name: "Claude Haiku Moderator"
+    role: "moderator"
+    provider:
+      type: "anthropic"
+      model: "claude-3-5-haiku-20241022"
+      api_key: "${ANTHROPIC_API_KEY}"
+    fallback_providers:
+      - type: "openai"
+        model: "gpt-4o-mini"
+        api_key: "${OPENAI_API_KEY}"
+    temperature: 0.6
+
+  - name: "GPT-4o-mini Synthesizer"
+    role: "synthesizer"
+    provider:
+      type: "openai"
+      model: "gpt-4o-mini"
+      api_key: "${OPENAI_API_KEY}"
+    fallback_providers:
+      - type: "openai"
+        model: "gpt-3.5-turbo"
+        api_key: "${OPENAI_API_KEY}"
+    temperature: 0.5

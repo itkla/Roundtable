@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roundtable</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        .typing-indicator {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-10px); opacity: 1; }
+        }
+        
+        .message-bubble {
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+        
+        .user-message {
+            background: #007AFF;
+            color: white;
+            border-radius: 18px;
+            padding: 10px 16px;
+            margin-left: auto;
+        }
+        
+        .ai-message {
+            background: #E9ECEF;
+            color: #000;
+            border-radius: 18px;
+            padding: 10px 16px;
+        }
+        
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .chat-container {
+            height: calc(100vh - 200px);
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-100 to-gray-200 min-h-screen">
+    <div class="flex flex-col h-screen max-w-5xl mx-auto">
+        <div class="bg-white/80 backdrop-blur-lg border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-semibold text-gray-900">Roundtable</h1>
+                <p id="participantCount" class="text-sm text-gray-500">AI Group Discussion</p>
+            </div>
+            <button
+                id="newChatBtn"
+                class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-full transition"
+            >
+                New Chat
+            </button>
+        </div>
+
+        <div id="chatContainer" class="flex-1 overflow-y-auto px-6 py-4 chat-container">
+            <div class="flex flex-col items-center justify-center h-full text-center" id="welcomeScreen">
+                <div class="text-6xl mb-4">💬</div>
+                <h2 class="text-2xl font-semibold text-gray-800 mb-2">Welcome to Roundtable</h2>
+                <p class="text-gray-600 mb-8 max-w-md">Start a discussion and watch AI participants collaborate to explore your topic</p>
+            </div>
+            
+            <div id="messagesContainer" class="space-y-4 hidden"></div>
+        </div>
+
+        <div class="bg-white/80 backdrop-blur-lg border-t border-gray-200 px-6 py-4">
+            <div class="flex items-end gap-3">
+                <div class="flex-1">
+                    <textarea
+                        id="messageInput"
+                        rows="1"
+                        class="w-full px-4 py-3 bg-gray-100 border-0 rounded-3xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none text-gray-900 placeholder-gray-500"
+                        placeholder="Ask a question or start a discussion..."
+                        style="max-height: 120px;"
+                    ></textarea>
+                </div>
+                <button
+                    id="sendBtn"
+                    class="px-6 py-3 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold rounded-full transition flex items-center justify-center"
+                    style="min-width: 44px; height: 44px;"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="statusText" class="text-xs text-gray-500 mt-2 ml-4"></div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+        let currentDiscussion = null;
+        let messageCount = 0;
+
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const statusText = document.getElementById('statusText');
+        const chatContainer = document.getElementById('chatContainer');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const participantCount = document.getElementById('participantCount');
+
+        const roleConfig = {
+            'analyst': { color: '#3B82F6', emoji: '📊' },
+            'critic': { color: '#EF4444', emoji: '🔍' },
+            'advocate': { color: '#10B981', emoji: '💡' },
+            'synthesizer': { color: '#8B5CF6', emoji: '🔄' },
+            'moderator': { color: '#F59E0B', emoji: '⚖️' },
+            'explorer': { color: '#06B6D4', emoji: '🗺️' },
+            'challenger': { color: '#F97316', emoji: '⚡' },
+            'devil-advocate': { color: '#EC4899', emoji: '😈' }
+        };
+
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendBtn.click();
+            }
+        });
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                isConnected = true;
+                sendBtn.disabled = false;
+                updateStatus('Connected', 'success');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                updateStatus('Connection error', 'error');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                isConnected = false;
+                sendBtn.disabled = true;
+                updateStatus('Disconnected. Please refresh.', 'error');
+            };
+        }
+
+        function handleMessage(data) {
+            console.log('Received:', data);
+
+            switch (data.type) {
+                case 'status':
+                    updateStatus(data.message, 'info');
+                    break;
+
+                case 'discussion_start':
+                    handleDiscussionStart(data);
+                    break;
+
+                case 'round_start':
+                    addRoundDivider(data.round);
+                    break;
+
+                case 'participant_response':
+                    addAIMessage(data);
+                    break;
+
+                case 'verdict_start':
+                    updateStatus('Synthesizing final verdict...', 'info');
+                    addTypingIndicator('Synthesizer');
+                    break;
+
+                case 'verdict':
+                    removeTypingIndicator();
+                    addVerdictMessage(data);
+                    break;
+
+                case 'discussion_end':
+                    updateStatus('Discussion complete', 'success');
+                    sendBtn.disabled = false;
+                    messageInput.disabled = false;
+                    setTimeout(() => updateStatus('', 'success'), 3000);
+                    break;
+
+                case 'error':
+                    updateStatus(data.message, 'error');
+                    sendBtn.disabled = false;
+                    messageInput.disabled = false;
+                    break;
+            }
+        }
+
+        function handleDiscussionStart(data) {
+            currentDiscussion = data;
+            welcomeScreen.classList.add('hidden');
+            messagesContainer.classList.remove('hidden');
+            messagesContainer.innerHTML = '';
+            messageCount = 0;
+            
+            participantCount.textContent = `${data.participants.length} participants`;
+            
+            addUserMessage(data.prompt);
+            
+            addSystemMessage(`Discussion started with ${data.participants.join(', ')}`);
+        }
+
+        function addUserMessage(content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex justify-end fade-in';
+            messageDiv.innerHTML = `
+                <div class="message-bubble user-message">
+                    <p class="text-sm leading-relaxed">${escapeHtml(content)}</p>
+                    <div class="text-xs opacity-70 mt-1 text-right">${getTimestamp()}</div>
+                </div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addAIMessage(data) {
+            const config = roleConfig[data.role] || { color: '#6B7280', emoji: '🤖' };
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex gap-2 items-start fade-in';
+            messageDiv.id = `msg-${++messageCount}`;
+            
+            messageDiv.innerHTML = `
+                <div class="avatar" style="background: ${config.color};">
+                    ${config.emoji}
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-baseline gap-2 mb-1">
+                        <span class="font-semibold text-sm" style="color: ${config.color};">
+                            ${escapeHtml(data.participant)}
+                        </span>
+                        <span class="text-xs text-gray-500">${getTimestamp(data.timestamp)}</span>
+                    </div>
+                    <div class="message-bubble ai-message">
+                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${formatMessage(data.content)}</p>
+                        <div class="mt-2 pt-2 border-t border-gray-300 flex items-center gap-2">
+                            <span class="text-xs text-gray-500">${escapeHtml(data.model.split('/').pop())}</span>
+                            ${data.provider.includes('(paid)') ? '<span class="text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-700 rounded">💳 Paid</span>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addVerdictMessage(data) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex gap-2 items-start fade-in';
+            
+            messageDiv.innerHTML = `
+                <div class="avatar" style="background: linear-gradient(135deg, #8B5CF6, #3B82F6);">
+                    ⚖️
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-baseline gap-2 mb-1">
+                        <span class="font-semibold text-sm bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+                            Final Verdict
+                        </span>
+                        <span class="text-xs text-gray-500">${getTimestamp(data.timestamp)}</span>
+                    </div>
+                    <div class="ai-message" style="background: linear-gradient(135deg, #F3E8FF, #DBEAFE); border: 1px solid #C4B5FD;">
+                        <div class="mb-3">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs font-semibold text-gray-600">Confidence</span>
+                                <span class="text-sm font-bold text-purple-600">${(data.confidence * 100).toFixed(0)}%</span>
+                            </div>
+                            <div class="w-full bg-white/50 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-purple-600 to-blue-600 h-2 rounded-full" style="width: ${data.confidence * 100}%"></div>
+                            </div>
+                        </div>
+                        
+                        ${data.key_points && data.key_points.length > 0 ? `
+                            <div class="mb-3">
+                                <p class="text-xs font-semibold text-gray-600 mb-1">Key Points</p>
+                                <ul class="space-y-1">
+                                    ${data.key_points.map(point => `
+                                        <li class="text-sm flex items-start gap-2">
+                                            <span class="text-purple-500 mt-0.5">•</span>
+                                            <span class="flex-1">${escapeHtml(point)}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="text-sm leading-relaxed font-medium">
+                            ${escapeHtml(data.content)}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addSystemMessage(content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex justify-center my-4 fade-in';
+            messageDiv.innerHTML = `
+                <div class="px-4 py-1.5 bg-gray-200/60 backdrop-blur rounded-full">
+                    <p class="text-xs text-gray-600">${escapeHtml(content)}</p>
+                </div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addRoundDivider(round) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex justify-center my-6 fade-in';
+            messageDiv.innerHTML = `
+                <div class="px-4 py-1.5 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full">
+                    <p class="text-xs font-semibold text-white">Round ${round}</p>
+                </div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addTypingIndicator(name = 'AI') {
+            const indicator = document.createElement('div');
+            indicator.id = 'typing-indicator';
+            indicator.className = 'flex gap-2 items-start fade-in';
+            indicator.innerHTML = `
+                <div class="avatar" style="background: #6B7280;">
+                    ⚙️
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-baseline gap-2 mb-1">
+                        <span class="font-semibold text-sm text-gray-600">${escapeHtml(name)}</span>
+                    </div>
+                    <div class="message-bubble ai-message">
+                        <div class="typing-indicator">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            messagesContainer.appendChild(indicator);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function formatMessage(content) {
+            // Format @mentions
+            let formatted = escapeHtml(content);
+            formatted = formatted.replace(/@(\w+[\w\s-]*\w+)/g, '<span class="font-semibold text-blue-600">@$1</span>');
+            return formatted;
+        }
+
+        function updateStatus(message, type = 'info') {
+            statusText.textContent = message;
+            statusText.className = 'text-xs mt-2 ml-4 ' + {
+                'info': 'text-blue-600',
+                'success': 'text-green-600',
+                'error': 'text-red-600'
+            }[type];
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function getTimestamp(isoString = null) {
+            const date = isoString ? new Date(isoString) : new Date();
+            return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function startNewDiscussion() {
+            const prompt = messageInput.value.trim();
+            if (!prompt) {
+                updateStatus('Please enter a message', 'error');
+                return;
+            }
+
+            if (!isConnected) {
+                updateStatus('Not connected. Please refresh.', 'error');
+                return;
+            }
+
+            sendBtn.disabled = true;
+            messageInput.disabled = true;
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            updateStatus('Starting discussion...', 'info');
+
+            ws.send(JSON.stringify({
+                type: 'start_discussion',
+                prompt: prompt
+            }));
+        }
+
+        function resetChat() {
+            messagesContainer.innerHTML = '';
+            messagesContainer.classList.add('hidden');
+            welcomeScreen.classList.remove('hidden');
+            messageInput.value = '';
+            messageInput.disabled = false;
+            sendBtn.disabled = false;
+            messageInput.style.height = 'auto';
+            currentDiscussion = null;
+            messageCount = 0;
+            participantCount.textContent = 'AI Group Discussion';
+            updateStatus('', 'info');
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', startNewDiscussion);
+        newChatBtn.addEventListener('click', resetChat);
+
+        // Connect on page load
+        connectWebSocket();
+    </script>
+</body>
+</html>
